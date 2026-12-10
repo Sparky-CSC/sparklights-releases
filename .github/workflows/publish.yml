@@ -1,0 +1,27 @@
+name: Publish
+
+# The private SparkLights build pushes SparkLights.zip and TAG (e.g. "v1.0.7") to the `incoming`
+# branch with a deploy key. This turns them into a public release here.
+on:
+  push:
+    branches: [incoming]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: incoming }
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(tr -d '[:space:]' < TAG)
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published"; exit 0; fi
+          gh release create "$TAG" SparkLights.zip --target main \
+            --title "SparkLights ${TAG#v}" --latest \
+            --notes "SparkLights for Windows and Mac. Unzip it, install Node.js 18 or newer from nodejs.org once, then double-click Start SparkLights."
